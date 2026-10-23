@@ -118,6 +118,8 @@ function vo_data_create_all_tables() {
     ) $charset_collate;";
     dbDelta($sql_comp_status);
 
+    vo_data_create_schedule_table();
+
 // --- НОВЫЙ КОД: Заполняем справочник этапов, если он пуст ---
     $is_stages_empty = $wpdb->get_var("SELECT COUNT(*) FROM $table_stage_types") == 0;
     if ($is_stages_empty) {

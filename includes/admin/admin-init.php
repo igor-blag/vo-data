@@ -112,6 +112,12 @@ function vo_data_admin_menu() {
         'vo-data-main', 'Загрузка итогов районного этапа', 'Районный этап: итоги',
         'manage_options', 'vo-data-district-final-import', 'vo_data_import_page_html'
     );
+
+    $hook_schedule = add_submenu_page(
+        'vo-data-main', 'Расписание районного этапа', 'Расписание районного этапа',
+        'manage_options', 'vo-data-schedule', 'vo_data_schedule_page_html'
+    );
+    add_action('admin_print_scripts-' . $hook_schedule, 'vo_data_enqueue_schedule_scripts');
     
     // Подпункт меню для регионального этапа
     add_submenu_page(
@@ -161,6 +167,7 @@ function vo_data_handle_delete_all_data() {
         $tables_to_drop = [
             $prefix . 'vo_schools', $prefix . 'vo_subjects', $prefix . 'vo_participants',
             $prefix . 'vo_results', $prefix . 'vo_stage_types', $prefix . 'vo_competition_status',
+            $prefix . 'vo_schedule',
         ];
 
         foreach ($tables_to_drop as $table_name) {
@@ -168,6 +175,7 @@ function vo_data_handle_delete_all_data() {
         }
 
         delete_option('vo_data_options');
+        delete_option('vo_data_schedule_schema_version');
         deactivate_plugins(plugin_basename(VO_DATA_PLUGIN_DIR . 'vo-data.php'));
         wp_redirect(admin_url('plugins.php?deactivated=true&vo_data_message=deleted'));
         exit;

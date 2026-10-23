@@ -36,6 +36,7 @@ function vo_data_render_results_shortcode($atts) {
     // Подключаем JS переключателя ШБ всегда при выводе шорткода
     // (в т.ч. когда HTML берётся из кэша).
     wp_enqueue_script('vo-data-public-js');
+    vo_data_enqueue_schedule_style();
 
     $cached_html = get_transient($transient_name);
     if (false !== $cached_html) {
@@ -161,10 +162,17 @@ function vo_data_render_results_shortcode($atts) {
         $has_regional_qualifiers = ($count > 0);
     }
 
+    $schedule_events = vo_data_get_schedule($academic_year, $subject_id);
+    if ($selected_class) {
+        $schedule_events = array_values(array_filter($schedule_events, function($event) use ($selected_class) {
+            return $event['class_grades'] === '' || in_array((string) $selected_class, explode(',', $event['class_grades']), true);
+        }));
+    }
     $template_data = [
         'subject_name' => $subject_name, 'academic_year' => $academic_year, 'current_stage' => $current_stage_slug,
         'results_by_class' => $results_by_class, 'has_regional_qualifiers' => $has_regional_qualifiers,
         'class_cutoffs' => $class_cutoffs,
+        'schedule_events' => $schedule_events,
         'filters' => [ 'schools' => $available_schools, 'classes' => $available_classes, 'selected_school' => $selected_school_id, 'selected_class' => $selected_class ]
     ];
 

@@ -280,4 +280,5 @@ button:hover { background-color:#f36f0322; color:black; }
             </div>
         <?php endif; ?>
     <?php endif; ?>
+    <?php echo vo_data_render_schedule_events($schedule_events ?? []); ?>
 </div>

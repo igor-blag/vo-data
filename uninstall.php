@@ -25,6 +25,7 @@ $tables_to_drop = [
     $wpdb->prefix . 'vo_subjects',
     $wpdb->prefix . 'vo_competition_status',
     $wpdb->prefix . 'vo_stage_types',
+    $wpdb->prefix . 'vo_schedule',
 ];
 
 // Удаляем каждую таблицу
@@ -34,6 +35,7 @@ foreach ($tables_to_drop as $table_name) {
 
 // Также удаляем наши настройки из таблицы wp_options
 delete_option('vo_data_options');
+delete_option('vo_data_schedule_schema_version');
 
 // Если плагин был мультисайт-совместимым, здесь был бы цикл по всем сайтам.
 // Но так как мы запретили сетевую активацию, этого достаточно.

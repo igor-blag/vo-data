@@ -49,6 +49,7 @@ function vo_data_table_names() {
         'subjects'      => $wpdb->prefix . 'vo_subjects',
         'comp_status'   => $wpdb->prefix . 'vo_competition_status',
         'stage_types'   => $wpdb->prefix . 'vo_stage_types',
+        'schedule'      => $wpdb->prefix . 'vo_schedule',
     ];
 }
 

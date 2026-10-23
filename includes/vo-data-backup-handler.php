@@ -38,6 +38,7 @@ function vo_data_create_backup() {
     $tables_to_backup = [
         $wpdb->prefix . 'vo_schools', $wpdb->prefix . 'vo_subjects', $wpdb->prefix . 'vo_participants',
         $wpdb->prefix . 'vo_results', $wpdb->prefix . 'vo_stage_types', $wpdb->prefix . 'vo_competition_status',
+        $wpdb->prefix . 'vo_schedule',
     ];
 
     $export_data = [];
@@ -108,6 +109,13 @@ function vo_data_restore_backup() {
     $wpdb->query('START TRANSACTION');
 
     try {
+        // Старые архивы не содержат расписания: при полном восстановлении
+        // удаляем и его, чтобы не смешивать данные разных резервных копий.
+        if (!array_key_exists('vo_schedule', $data['tables'])) {
+            if ($wpdb->query("DELETE FROM {$wpdb->prefix}vo_schedule") === false) {
+                throw new Exception('Ошибка очистки расписания');
+            }
+        }
         // 1. Очищаем старые данные
         foreach (array_keys($data['tables']) as $clean_name) {
             $table_name = $wpdb->prefix . $clean_name;
@@ -129,6 +137,11 @@ function vo_data_restore_backup() {
 
         // Если все прошло успешно
         $wpdb->query('COMMIT');
+        update_option('vo_data_cache_version', (int) get_option('vo_data_cache_version', 1) + 1);
+        delete_transient('vo_data_dashboard_cache');
+        foreach ($data['tables']['vo_competition_status'] ?? [] as $status_row) {
+            delete_transient('vo_data_dashboard_cache_' . (int) $status_row['academic_year']);
+        }
     } catch (Exception $e) {
         // Если произошла ошибка, откатываем все изменения
         $wpdb->query('ROLLBACK');

@@ -1,0 +1,13 @@
+.vo-schedule { margin: 28px 0; border-top: 2px solid currentColor; padding-top: 16px; }
+.vo-schedule > h3 { margin: 0 0 16px; }
+.vo-schedule-events { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.vo-schedule-event { border: 1px solid #d5d5d5; padding: 16px; min-width: 0; overflow-wrap: anywhere; }
+.vo-schedule-event h4 { margin: 0 0 8px; font-size: 1em; }
+.vo-schedule-event p { margin: 8px 0 0; }
+.vo-schedule-when { font-weight: 600; }
+.vo-schedule-event dl { margin: 12px 0 0; }
+.vo-schedule-event dl:empty { display: none; }
+.vo-schedule-event dl > div { margin-top: 8px; }
+.vo-schedule-event dt { font-size: .85em; opacity: .8; }
+.vo-schedule-event dd { margin: 0; }
+.vo-schedule-event .vo-schedule-notes { margin-top: 12px; }
