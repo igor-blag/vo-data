@@ -32,7 +32,7 @@ function plugins_url($path, $file) { return '/plugin/' . $path; }
 function plugin_dir_path($file) { return dirname($file) . '/'; }
 function shortcode_atts($defaults, $atts, $tag = '') { return array_merge($defaults, array_intersect_key($atts, $defaults)); }
 function get_option($key, $default = false) { return $GLOBALS['options'][$key] ?? $default; }
-function update_option($key, $value) { $GLOBALS['options'][$key] = $value; }
+function update_option($key, $value, $autoload = null) { $changed = !array_key_exists($key, $GLOBALS['options'] ?? []) || $GLOBALS['options'][$key] !== $value; $GLOBALS['options'][$key] = $value; return $changed; }
 function set_transient($key, $value, $ttl) { $GLOBALS['transients'][$key] = $value; return true; }
 function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
 function delete_transient($key) { unset($GLOBALS['transients'][$key]); }

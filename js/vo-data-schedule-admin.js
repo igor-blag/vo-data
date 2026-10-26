@@ -39,6 +39,26 @@ jQuery(function ($) {
     function errorText(error) {
         return error.message || error.responseJSON && error.responseJSON.data && error.responseJSON.data.message || 'Ошибка связи с сервером. Повторите запрос.';
     }
+    const $appealsYear = $('#vo-schedule-appeals-year');
+    const $showAppeals = $('#vo-schedule-show-appeals');
+    const $appealsSave = $('#vo-schedule-appeals-save');
+    const $appealsMessage = $('#vo-schedule-appeals-message');
+    const appealsYears = Object.assign({}, voSchedule.appealsYears);
+    $appealsYear.on('change', function () {
+        $showAppeals.prop('checked', [true, 1, '1'].includes(appealsYears[this.value]));
+        $appealsMessage.text('');
+    });
+    $showAppeals.on('change', function () { $appealsMessage.text('Нажмите «Сохранить показ апелляций», чтобы применить настройку.'); });
+    $appealsSave.on('click', async function () {
+        $appealsYear.add($showAppeals).add($appealsSave).prop('disabled', true);
+        $appealsMessage.text('Сохранение настройки…');
+        try {
+            const result = await request('vo_data_schedule_appeals', { year: $appealsYear.val(), visible: $showAppeals.prop('checked') ? '1' : '0' });
+            appealsYears[result.year] = result.visible ? 1 : 0;
+            $appealsMessage.text(`Апелляции за ${result.year - 1}/${result.year} учебный год ${result.visible ? 'показаны' : 'скрыты'}.`);
+        } catch (error) { $appealsMessage.text(errorText(error)); }
+        finally { $appealsYear.add($showAppeals).add($appealsSave).prop('disabled', false); }
+    });
     $year.add($mode).on('input change', function () { invalidate(); message('Параметры изменены. Постройте предпросмотр заново.'); });
     $file.on('change', async function () {
         const current = ++generation;

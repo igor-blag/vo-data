@@ -53,6 +53,7 @@ function vo_data_create_backup() {
 
     // 2. Экспортируем настройки
     $export_data['options'] = get_option('vo_data_options', []);
+    $export_data['schedule_appeals'] = get_option('vo_data_schedule_appeals', []);
 
     // 3. Создаем ZIP-архив
     $file_name = 'vo-data-backup-' . date('Y-m-d_H-i-s') . '.zip';
@@ -134,6 +135,8 @@ function vo_data_restore_backup() {
         
         // 3. Восстанавливаем настройки
         update_option('vo_data_options', $data['options']);
+        // Older backups restore the default: appeals hidden in every year.
+        update_option('vo_data_schedule_appeals', is_array($data['schedule_appeals'] ?? null) ? $data['schedule_appeals'] : [], false);
 
         // Если все прошло успешно
         $wpdb->query('COMMIT');

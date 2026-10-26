@@ -137,6 +137,20 @@ function vo_data_schedule_check_access() {
     if (!current_user_can('manage_options')) wp_send_json_error(['message' => 'Недостаточно прав.'], 403);
 }
 
+add_action('wp_ajax_vo_data_schedule_appeals', 'vo_data_schedule_ajax_appeals');
+function vo_data_schedule_ajax_appeals() {
+    vo_data_schedule_check_access();
+    $year = $_POST['year'] ?? '';
+    $visible = $_POST['visible'] ?? '';
+    if (!is_scalar($year) || !preg_match('/^\d{4}$/D', (string) $year) || !in_array($visible, ['0', '1'], true)) {
+        wp_send_json_error(['message' => 'Выберите учебный год и состояние показа апелляций.']);
+    }
+    $year = (int) $year;
+    $result = vo_data_schedule_set_appeals_visibility($year, $visible === '1');
+    if (is_wp_error($result)) wp_send_json_error(['message' => $result->get_error_message()]);
+    wp_send_json_success(['year' => $year, 'visible' => vo_data_schedule_appeals_visible($year)]);
+}
+
 add_action('wp_ajax_vo_data_schedule_preview', 'vo_data_schedule_ajax_preview');
 function vo_data_schedule_ajax_preview() {
     vo_data_schedule_check_access();

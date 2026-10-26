@@ -23,6 +23,30 @@ function vo_data_schedule_columns() {
     ];
 }
 
+function vo_data_schedule_appeals_visible($year) {
+    $years = get_option('vo_data_schedule_appeals', []);
+    return is_array($years) && isset($years[$year]) && in_array($years[$year], [true, 1, '1'], true);
+}
+
+/** Publication is independent of spreadsheet imports and defaults to hidden. */
+function vo_data_schedule_set_appeals_visibility($year, $visible) {
+    if (!is_int($year) || $year < 2001 || $year > 2200 || !is_bool($visible)) {
+        return new WP_Error('schedule_visibility', 'Неверный учебный год или значение настройки.');
+    }
+    $years = get_option('vo_data_schedule_appeals', []);
+    if (!is_array($years)) $years = [];
+    $previous = $years;
+    if ($visible) $years[$year] = 1;
+    else unset($years[$year]);
+    if ($previous !== $years) {
+        if (update_option('vo_data_schedule_appeals', $years, false) === false) {
+            return new WP_Error('schedule_visibility', 'Не удалось сохранить показ апелляций. Повторите запрос.');
+        }
+        update_option('vo_data_cache_version', (int) get_option('vo_data_cache_version', 1) + 1);
+    }
+    return true;
+}
+
 function vo_data_create_schedule_table() {
     global $wpdb;
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -183,7 +207,12 @@ function vo_data_get_schedule($year, $subject_id = 0, $public = true) {
     $where = 'e.academic_year = %d';
     $params = [(int) $year];
     if ($subject_id) { $where .= ' AND e.subject_id = %d'; $params[] = (int) $subject_id; }
-    if ($public) $where .= ' AND (cs.is_published IS NULL OR cs.is_published = 1)';
+    if ($public) {
+        $where .= ' AND (cs.is_published IS NULL OR cs.is_published = 1)';
+        if (!vo_data_schedule_appeals_visible($year)) {
+            $where .= " AND e.event_type NOT IN ('appeal', 'review_appeal')";
+        }
+    }
     return $wpdb->get_results($wpdb->prepare(
         "SELECT e.*, s.subject_name FROM {$wpdb->prefix}vo_schedule e
          JOIN {$wpdb->prefix}vo_subjects s ON s.id = e.subject_id

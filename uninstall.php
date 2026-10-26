@@ -36,6 +36,7 @@ foreach ($tables_to_drop as $table_name) {
 // Также удаляем наши настройки из таблицы wp_options
 delete_option('vo_data_options');
 delete_option('vo_data_schedule_schema_version');
+delete_option('vo_data_schedule_appeals');
 
 // Если плагин был мультисайт-совместимым, здесь был бы цикл по всем сайтам.
 // Но так как мы запретили сетевую активацию, этого достаточно.

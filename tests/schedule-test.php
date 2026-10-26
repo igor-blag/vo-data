@@ -93,4 +93,42 @@ check(!endpoint('vo_data_schedule_ajax_save',['nonce'=>'valid','token'=>$token])
 $user_id = 1;
 check(endpoint('vo_data_schedule_ajax_save',['nonce'=>'valid','token'=>$token])['success'], 'AJAX save validated server preview');
 check(!endpoint('vo_data_schedule_ajax_save',['nonce'=>'valid','token'=>$token])['success'], 'token cannot be replayed');
+// Appeals publication is opt-in per year and enforced in public data, not CSS.
+save_rows([input_row(['event_key'=>'math-appeal','event_type'=>'Апелляция','notes'=>'APPEAL-DETAILS']),input_row(['event_key'=>'math-combined','event_type'=>'Показ работ и апелляция','notes'=>'COMBINED-DETAILS']),input_row(['event_key'=>'math-review','event_type'=>'Показ работ','notes'=>'REVIEW-DETAILS'])]);
+save_rows([input_row(['event_key'=>'archive-appeal','event_type'=>'Апелляция','date_start'=>'14.11.2025'])],2026);
+check(!vo_data_schedule_appeals_visible(2027), 'appeals hidden by default');
+$public = vo_data_get_schedule(2027,1);
+check(!array_intersect(['appeal','review_appeal'],array_column($public,'event_type')), 'public query excludes appeal and combined event');
+check(in_array('review',array_column($public,'event_type')), 'standalone review remains visible');
+check(count(array_intersect(['appeal','review_appeal'],array_column(vo_data_get_schedule(2027,1,false),'event_type')))===2, 'admin preview retains appeal events');
+$hidden_html = vo_data_render_results_shortcode(['subject'=>'Математика','year'=>2027]);
+check(strpos($hidden_html,'APPEAL-DETAILS')===false && strpos($hidden_html,'COMBINED-DETAILS')===false && strpos($hidden_html,'REVIEW-DETAILS')!==false, 'cached results omit hidden event content');
+check(strpos(vo_data_schedule_shortcode(['year'=>2027]),'APPEAL-DETAILS')===false, 'overview omits hidden appeals');
+$cache_before = vo_data_cache_version();
+$response = endpoint('vo_data_schedule_ajax_appeals',['nonce'=>'valid','year'=>'2027','visible'=>'1']);
+check($response['success'] && $response['data']['visible'], 'checkbox enables appeals');
+check(vo_data_cache_version()>$cache_before, 'visibility change invalidates result cache');
+check(!vo_data_schedule_appeals_visible(2026), 'other year remains hidden');
+$visible_html = vo_data_render_results_shortcode(['subject'=>'Математика','year'=>2027]);
+check(strpos($visible_html,'APPEAL-DETAILS')!==false && strpos($visible_html,'COMBINED-DETAILS')!==false, 'cache refresh reveals appeals');
+check(strpos(vo_data_schedule_shortcode(['year'=>2027]),'COMBINED-DETAILS')!==false, 'overview uses same setting');
+save_rows([input_row()]);
+check(vo_data_schedule_appeals_visible(2027), 'repeat import retains checkbox');
+$can_manage = false;
+check(endpoint('vo_data_schedule_ajax_appeals',['nonce'=>'valid','year'=>'2027','visible'=>'0'])['status']===403, 'visibility requires admin capability');
+$can_manage = true;
+try { endpoint('vo_data_schedule_ajax_appeals',['nonce'=>'bad','year'=>'2027','visible'=>'0']); check(false,'visibility nonce'); } catch (RuntimeException $e) { check($e->getMessage()==='invalid nonce','visibility nonce required'); }
+foreach ([['year'=>'1999','visible'=>'1'],['year'=>'2027','visible'=>'yes'],['year'=>[],'visible'=>'1']] as $invalid) {
+    check(!endpoint('vo_data_schedule_ajax_appeals',array_merge(['nonce'=>'valid'],$invalid))['success'], 'invalid visibility request rejected');
+}
+check(vo_data_schedule_appeals_visible(2027), 'invalid requests leave setting unchanged');
+$count_before = count(vo_data_get_schedule(2027,0,false));
+$response = endpoint('vo_data_schedule_ajax_appeals',['nonce'=>'valid','year'=>'2027','visible'=>'0']);
+check($response['success'] && !$response['data']['visible'], 'checkbox hides appeals again');
+check(strpos(vo_data_render_results_shortcode(['subject'=>'Математика','year'=>2027]),'APPEAL-DETAILS')===false, 'disabling replaces previously visible cached HTML');
+check(count(vo_data_get_schedule(2027,0,false))===$count_before, 'hiding does not delete events');
+vo_data_schedule_set_appeals_visibility(2026,true);
+save_rows([input_row(['event_key'=>'archive','date_start'=>'14.11.2025'])],2026,'replace');
+check(vo_data_schedule_appeals_visible(2026) && !vo_data_schedule_appeals_visible(2027), 'full replacement retains independent year settings');
+
 echo "PASS: $checks schedule integration checks\n";

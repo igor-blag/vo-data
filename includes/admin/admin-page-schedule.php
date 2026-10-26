@@ -10,16 +10,36 @@ function vo_data_enqueue_schedule_scripts() {
         'ajaxUrl' => admin_url('admin-ajax.php'), 'nonce' => wp_create_nonce('vo_data_schedule_nonce'),
         'columns' => vo_data_schedule_columns(), 'types' => vo_data_schedule_types(),
         'subjects' => vo_data_schedule_subjects(),
+        'appealsYears' => get_option('vo_data_schedule_appeals', []),
     ]);
 }
 
 function vo_data_schedule_page_html() {
     if (!current_user_can('manage_options')) return;
+    global $wpdb;
     $year = vo_data_academic_year();
+    $visibility_years = array_map('intval', $wpdb->get_col("SELECT DISTINCT academic_year FROM {$wpdb->prefix}vo_schedule") ?: []);
+    $stored_visibility = get_option('vo_data_schedule_appeals', []);
+    $visibility_years = array_unique(array_merge([$year], $visibility_years, is_array($stored_visibility) ? array_map('intval', array_keys($stored_visibility)) : []));
+    $visibility_years = array_filter($visibility_years, function($value) { return $value >= 2001 && $value <= 2200; });
+    rsort($visibility_years);
     $base = plugin_dir_url(dirname(__DIR__, 2) . '/vo-data.php');
     ?>
     <div class="wrap" id="vo-schedule-admin">
         <h1>Расписание районного этапа</h1>
+        <section class="card" style="max-width:800px;margin-bottom:24px;">
+            <h2>Публикация апелляций</h2>
+            <p><label for="vo-schedule-appeals-year">Учебный год</label>
+                <select id="vo-schedule-appeals-year">
+                    <?php foreach ($visibility_years as $visibility_year) : ?>
+                        <option value="<?php echo esc_attr($visibility_year); ?>" <?php selected($year, $visibility_year); ?>><?php echo esc_html(($visibility_year - 1) . '/' . $visibility_year); ?></option>
+                    <?php endforeach; ?>
+                </select></p>
+            <p><label><input type="checkbox" id="vo-schedule-show-appeals" <?php if (vo_data_schedule_appeals_visible($year)) echo 'checked'; ?>> Показывать апелляции</label></p>
+            <p class="description">По умолчанию события «Апелляция» и «Показ работ и апелляция» скрыты под результатами и в общем графике. Отдельный «Показ работ» остаётся видимым. Сведения сохраняются в базе и доступны в предпросмотре импорта.</p>
+            <p><button type="button" class="button button-primary" id="vo-schedule-appeals-save">Сохранить показ апелляций</button></p>
+            <p id="vo-schedule-appeals-message" role="status" aria-live="polite"></p>
+        </section>
         <p>Одна строка Excel — одно событие. Один файл может содержать все предметы, туры и сроки.</p>
         <p><a class="button" href="<?php echo esc_url($base . 'assets/vo-schedule-template.xlsx'); ?>" download>Скачать шаблон Excel</a>
             <a class="button" href="<?php echo esc_url($base . 'docs/schedule-import-ai.md'); ?>" download>Инструкция для ИИ: Word → Excel</a></p>
