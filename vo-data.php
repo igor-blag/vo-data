@@ -2,7 +2,7 @@
 /**
  * Plugin Name: VO Data
  * Description: Плагин для публикации и отображения информации об участии во всероссийской олимпиаде школьников.
- * Version: 2.8.1
+ * Version: 2.8.2
  * Author: IgB
  */
 
@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) exit;
 define('VO_DATA_PLUGIN_DIR', plugin_dir_path(__FILE__));
 
 // Версия плагина. Используется для автосброса кэша при обновлении файлов.
-define('VO_DATA_VERSION', '2.8.1');
+define('VO_DATA_VERSION', '2.8.2');
 
 // Время жизни кэша публичных шорткодов (сек). Увеличено до 48 часов:
 // импорт и так инвалидирует кэш через версию кэша.
@@ -23,14 +23,14 @@ define('VO_DATA_CACHE_TTL', 48 * HOUR_IN_SECONDS);
 // Логика, выполняемая при активации плагина (создание таблиц)
 require_once VO_DATA_PLUGIN_DIR . 'includes/vo-data-activator.php';
 
+// Общие вспомогательные функции (медиана, учебный год, таблицы, рекомендации, сброс кэша)
+require_once VO_DATA_PLUGIN_DIR . 'includes/vo-data-helpers.php';
+
 // Обработчик AJAX-запроса для импорта данных
 require_once VO_DATA_PLUGIN_DIR . 'includes/vo-data-ajax-handler.php';
 
 // Страница настроек плагина
 require_once VO_DATA_PLUGIN_DIR . 'includes/vo-data-settings.php';
-
-// Общие вспомогательные функции (медиана, учебный год, таблицы, рекомендации)
-require_once VO_DATA_PLUGIN_DIR . 'includes/vo-data-helpers.php';
 
 // Расписание районного этапа и его отдельный импорт.
 require_once VO_DATA_PLUGIN_DIR . 'includes/vo-data-schedule.php';
@@ -74,28 +74,19 @@ add_action('plugins_loaded', 'vo_data_maybe_upgrade_schema', 5);
 // --- Автосброс кэша при обновлении плагина ---
 //
 // Готовый HTML публичных шорткодов кэшируется в transients, а ключ завязан на
-// опцию vo_data_cache_version, которая меняется только при импорте данных.
+// опцию vo_data_cache_version, которая меняется только при изменении данных.
 // Поэтому после обновления файлов (без импорта) сайт мог ещё VO_DATA_CACHE_TTL
 // отдавать старый HTML — например, со ссылками ?year=…, дающими 404.
 // Здесь сравниваем сохранённую версию плагина с текущей и при расхождении
-// сбрасываем transients и увеличиваем версию кэша.
+// сбрасываем публичный кэш (включая объектный кэш и WP Fastest Cache).
 add_action('plugins_loaded', 'vo_data_maybe_flush_cache_on_version_change');
 function vo_data_maybe_flush_cache_on_version_change() {
     if (get_option('vo_data_version') === VO_DATA_VERSION) {
         return;
     }
 
-    global $wpdb;
-    $like_transient = $wpdb->esc_like('_transient_vo_data_') . '%';
-    $like_timeout   = $wpdb->esc_like('_transient_timeout_vo_data_') . '%';
-    $wpdb->query($wpdb->prepare(
-        "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-        $like_transient,
-        $like_timeout
-    ));
-
-    // Смена версии кэша инвалидирует и ключи в объектном кэше.
-    update_option('vo_data_cache_version', (int) get_option('vo_data_cache_version', 1) + 1);
+    // vo_data_flush_cache() меняет только vo_data_cache_version, поэтому рекурсии нет.
+    vo_data_flush_cache();
     update_option('vo_data_version', VO_DATA_VERSION);
 }
 

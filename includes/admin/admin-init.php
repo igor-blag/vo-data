@@ -177,6 +177,7 @@ function vo_data_handle_delete_all_data() {
         delete_option('vo_data_options');
         delete_option('vo_data_schedule_schema_version');
         delete_option('vo_data_schedule_appeals');
+        vo_data_flush_cache();
         deactivate_plugins(plugin_basename(VO_DATA_PLUGIN_DIR . 'vo-data.php'));
         wp_redirect(admin_url('plugins.php?deactivated=true&vo_data_message=deleted'));
         exit;

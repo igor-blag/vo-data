@@ -140,11 +140,18 @@ function vo_data_restore_backup() {
 
         // Если все прошло успешно
         $wpdb->query('COMMIT');
-        update_option('vo_data_cache_version', (int) get_option('vo_data_cache_version', 1) + 1);
-        delete_transient('vo_data_dashboard_cache');
-        foreach ($data['tables']['vo_competition_status'] ?? [] as $status_row) {
-            delete_transient('vo_data_dashboard_cache_' . (int) $status_row['academic_year']);
+        $affected_years = [];
+        foreach (['vo_competition_status', 'vo_schedule', 'vo_results'] as $clean_name) {
+            foreach ($data['tables'][$clean_name] ?? [] as $row) {
+                if (is_array($row) && isset($row['academic_year'])) {
+                    $affected_years[] = (int) $row['academic_year'];
+                }
+            }
         }
+        if (is_array($data['schedule_appeals'] ?? null)) {
+            $affected_years = array_merge($affected_years, array_map('intval', array_keys($data['schedule_appeals'])));
+        }
+        vo_data_flush_cache($affected_years);
     } catch (Exception $e) {
         // Если произошла ошибка, откатываем все изменения
         $wpdb->query('ROLLBACK');

@@ -69,8 +69,7 @@ function vo_data_regional_page_html() {
                         echo '<div class="notice notice-success is-dismissible"><p>Данные успешно обновлены. Отмечено: ' . intval($updated_count) . '. Снято отметок: '. intval($cleared_count) .'.</p></div>';
                     }
                 }
-                delete_transient('vo_data_dashboard_cache');
-                delete_transient('vo_data_dashboard_cache_' . $academic_year_to_update);
+                vo_data_flush_cache([$academic_year_to_update]);
             }
         }
     }

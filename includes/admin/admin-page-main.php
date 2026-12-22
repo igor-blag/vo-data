@@ -24,10 +24,8 @@ function vo_data_main_page_html() {
                     ['academic_year' => $year_to_toggle, 'subject_id' => $subject_id]
                 );
 
-                // Сбрасываем публичные кэши затронутого года.
-                delete_transient('vo_data_dashboard_cache');
-                delete_transient('vo_data_dashboard_cache_' . $year_to_toggle);
-                update_option('vo_data_cache_version', (int) get_option('vo_data_cache_version', 1) + 1);
+                // Сбрасываем публичные кэши (результаты, сводка, антирейтинг, дашборд, WPFC).
+                vo_data_flush_cache([$year_to_toggle]);
 
                 // Публикация снимает/открывает данные публике — уведомляем подписчиков только при открытии.
                 if ($publish && function_exists('vo_data_send_notifications')) {
@@ -56,6 +54,7 @@ function vo_data_main_page_html() {
                 $comp_status_table = $wpdb->prefix . 'vo_competition_status';
                 $query_status = $wpdb->prepare("DELETE FROM $comp_status_table WHERE academic_year = %d AND subject_id IN ($ids_placeholder)", array_merge([$year_to_delete], $subjects_to_delete));
                 $wpdb->query($query_status);
+                vo_data_flush_cache([$year_to_delete]);
                 wp_redirect(admin_url('admin.php?page=vo-data-main&records_deleted=' . $deleted_rows . '&year=' . $year_to_delete));
                 exit;
             }

@@ -177,16 +177,8 @@ function vo_data_handle_import() {
             vo_data_send_notifications($subject_id, $import_type);
         }
         
-        // <<< НАЧАЛО НОВОЙ ЛОГИКИ ИНВАЛИДАЦИИ >>>
-        // 1. Очищаем кэш дашборда (для затронутого и текущего года + старый ключ)
-        delete_transient('vo_data_dashboard_cache');
-        delete_transient('vo_data_dashboard_cache_' . $academic_year);
-        $current_academic_year = vo_data_academic_year();
-        delete_transient('vo_data_dashboard_cache_' . $current_academic_year);
-        // 2. Увеличиваем версию кэша для всех страниц результатов, делая старые кэши недействительными
-        $current_version = get_option('vo_data_cache_version', 1);
-        update_option('vo_data_cache_version', $current_version + 1);
-        // <<< КОНЕЦ НОВОЙ ЛОГИКИ ИНВАЛИДАЦИИ >>>
+        // Инвалидируем весь публичный кэш (HTML шорткодов, дашборд, WP Fastest Cache).
+        vo_data_flush_cache([$academic_year]);
         
         // Формируем детальное сообщение о результатах
         

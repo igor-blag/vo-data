@@ -61,6 +61,38 @@ function vo_data_cache_version() {
 }
 
 /**
+ * Сбрасывает весь публичный кэш плагина.
+ *
+ * Увеличивает версию кэша (инвалидирует HTML шорткодов в transients, в том
+ * числе при активном объектном кэше), удаляет transients дашборда и просит
+ * WP Fastest Cache сбросить кэш страниц.
+ *
+ * @param array|int $years Учебные годы, затронутые изменением.
+ */
+function vo_data_flush_cache($years = []) {
+    update_option('vo_data_cache_version', (int) get_option('vo_data_cache_version', 1) + 1);
+
+    if (!is_array($years)) {
+        $years = [$years];
+    }
+    $years[] = vo_data_academic_year();
+    $years = array_values(array_unique(array_filter(array_map('intval', $years), function ($year) {
+        return $year > 0;
+    })));
+
+    delete_transient('vo_data_dashboard_cache');
+    foreach ($years as $year) {
+        delete_transient('vo_data_dashboard_cache_' . $year);
+    }
+
+    if (function_exists('wpfc_clear_all_cache')) {
+        wpfc_clear_all_cache();
+    } elseif (function_exists('do_action')) {
+        do_action('wpfc_clear_all_cache');
+    }
+}
+
+/**
  * Вычисление медианы массива чисел.
  */
 function vo_data_median($arr) {

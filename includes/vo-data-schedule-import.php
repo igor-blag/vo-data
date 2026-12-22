@@ -128,7 +128,7 @@ function vo_data_schedule_save_plan($plan, $revision) {
         $wpdb->query('ROLLBACK');
         return new WP_Error('schedule_db', $e->getMessage());
     }
-    update_option('vo_data_cache_version', (int) get_option('vo_data_cache_version', 1) + 1);
+    vo_data_flush_cache([$plan['year']]);
     return $plan['counts'];
 }
 
